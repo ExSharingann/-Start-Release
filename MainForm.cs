@@ -21,6 +21,8 @@ namespace Club_Start
             dgv.CellFormatting += dgv_CellFormatting;
             dgv.CellValueChanged += dgv_CellValueChanged;
             dgv.CellDoubleClick += dgv_CellDoubleClick;
+            dtpStart.Value = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1); // Первое число текущего месяца
+            dtpEnd.Value = DateTime.Now; // Текущая дата
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -46,6 +48,7 @@ namespace Club_Start
             var addForm = new Club_Start.Add.Data.AddSportsmenInBase();
             addForm.FormClosing += AddSportsmen_FormClosing;
             addForm.ShowDialog();
+            addForm.FormClosing -= AddSportsmen_FormClosing; // Отписываемся после закрытия
         }
         private void AddSportsmen_FormClosing(object sender, FormClosingEventArgs e)
         {
@@ -103,12 +106,19 @@ namespace Club_Start
             int rowIndex = dataGrid.SelectedCells[0].RowIndex;
             var row = dataGrid.Rows[rowIndex];
 
-            // Получаем объект Sportsmens из строки
             var sportsman = row.DataBoundItem as Sportsmens;
             if (sportsman != null)
             {
-                DeleteData.RemoveSportsman(sportsman.Id);
-                dataGrid.DataSource = ClubDatabase.GetSportsmens();
+                try
+                {
+                    DeleteData.RemoveSportsman(sportsman.Id);
+                    dataGrid.DataSource = ClubDatabase.GetSportsmens();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Ошибка при удалении спортсмена: {ex.Message}", "Ошибка",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
             }
         }
         private void RowDeleteCoach(DataGridView dataGrid)
@@ -141,12 +151,37 @@ namespace Club_Start
         }
         private void Button6_Click(object sender, EventArgs e)
         {
-            DateTime startDate = new DateTime(2024, 1, 1);
-            DateTime endDate = new DateTime(2024, 1, 31);
+            try
+            {
+                // Получаем значения из DateTimePicker'ов
+                DateTime startDate = dtpStart.Value.Date; // .Date чтобы отбросить время
+                DateTime endDate = dtpEnd.Value.Date;
 
-            dgv.DataSource = ClubDatabase.GetMissedAttendances(startDate, endDate);
-            _currentTable = CurrentTable.MissedAttendance;
-            dgv.Focus();
+                // Проверяем корректность дат
+                if (startDate > endDate)
+                {
+                    MessageBox.Show("Дата начала не может быть позже даты окончания!",
+                        "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                // Добавляем один день к endDate, чтобы включить все записи за конечную дату
+                // (если в базе данные хранятся с временем)
+                DateTime endDateInclusive = endDate.AddDays(1);
+
+                dgv.DataSource = ClubDatabase.GetMissedAttendances(startDate, endDateInclusive);
+                _currentTable = CurrentTable.MissedAttendance;
+
+                // Добавляем информацию о выбранном периоде в заголовок или статус
+                Text = $"Club Start - Пропуски за период: {startDate:dd.MM.yyyy} - {endDate:dd.MM.yyyy}";
+
+                dgv.Focus();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Ошибка при загрузке данных: {ex.Message}",
+                    "Ошибка", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
         private void button7_Click(object sender, EventArgs e)
         {
@@ -172,23 +207,26 @@ namespace Club_Start
         {
             if (_currentTable == CurrentTable.Sportsmen && dgv.Columns[e.ColumnIndex].Name == "Parent_Phone")
             {
-                if (e.Value != null)
+                if (e.Value != null && e.Value != DBNull.Value)
                 {
                     string originalValue = e.Value.ToString();
-                    string digits = "";
-                    foreach (char c in originalValue)
+                    if (!string.IsNullOrEmpty(originalValue))
                     {
-                        if (char.IsDigit(c))
-                            digits += c;
-                    }
+                        string digits = "";
+                        foreach (char c in originalValue)
+                        {
+                            if (char.IsDigit(c))
+                                digits += c;
+                        }
 
-                    if (digits.Length >= 10)
-                    {
-                        if (digits.Length > 10)
-                            digits = digits.Substring(digits.Length - 10);
+                        if (digits.Length >= 10)
+                        {
+                            if (digits.Length > 10)
+                                digits = digits.Substring(digits.Length - 10);
 
-                        e.Value = $"+7 ({digits.Substring(0, 3)}) {digits.Substring(3)}";
-                        e.FormattingApplied = true;
+                            e.Value = $"+7 ({digits.Substring(0, 3)}) {digits.Substring(3)}";
+                            e.FormattingApplied = true;
+                        }
                     }
                 }
             }
@@ -212,6 +250,10 @@ namespace Club_Start
                 if (data is Attendances attendance)
                 {
                     UpdateData.UpdateDataInBase(attendance);
+                    // Обновляем DataGridView
+                    var currentDataSource = dgv.DataSource;
+                    dgv.DataSource = null;
+                    dgv.DataSource = currentDataSource;
                 }
             }
         }
@@ -219,43 +261,65 @@ namespace Club_Start
         {
             if (e.RowIndex >= 0)
             {
-                var currentAttendance = (Attendances)dgv.Rows[e.RowIndex].DataBoundItem;
+                var dataBoundItem = dgv.Rows[e.RowIndex].DataBoundItem;
+                if (dataBoundItem == null || !(dataBoundItem is Attendances))
+                {
+                    return;
+                }
+
+                var currentAttendance = (Attendances)dataBoundItem;
                 string columnName = dgv.Columns[e.ColumnIndex].Name;
 
+                // Временно отключаем обработчик
                 dgv.CellDoubleClick -= dgv_CellDoubleClick;
 
-                if (columnName == "Sportsman_id")
+                try
                 {
-                    using (var form = new UpdateAttendance("sportsman"))
+                    if (columnName == "Sportsman_id")
                     {
-                        if (form.ShowDialog() == DialogResult.OK)
+                        using (var form = new UpdateAttendance("sportsman"))
                         {
-                            currentAttendance.Sportsman_id = form.SelectedSportsman;
-                            UpdateData.UpdateDataInBase(currentAttendance);
+                            if (form.ShowDialog() == DialogResult.OK)
+                            {
+                                currentAttendance.Sportsman_id = form.SelectedSportsman; // Теперь получаем int
+                                UpdateData.UpdateDataInBase(currentAttendance);
 
-                            var dataSource = dgv.DataSource;
-                            dgv.DataSource = null;
-                            dgv.DataSource = dataSource;
+                                // Обновляем DataGridView
+                                dgv.DataSource = null;
+                                dgv.DataSource = ClubDatabase.GetAttendances();
+                            }
+                        }
+                    }
+                    else if (columnName == "Coach_id")
+                    {
+                        using (var form = new UpdateAttendance("coach"))
+                        {
+                            if (form.ShowDialog() == DialogResult.OK)
+                            {
+                                currentAttendance.Coach_id = form.SelectedCoach; // Теперь получаем int
+                                UpdateData.UpdateDataInBase(currentAttendance);
+
+                                // Обновляем DataGridView
+                                dgv.DataSource = null;
+                                dgv.DataSource = ClubDatabase.GetAttendances();
+                            }
                         }
                     }
                 }
-                else if (columnName == "Coach_id")
+                finally
                 {
-                    using (var form = new UpdateAttendance("coach"))
-                    {
-                        if (form.ShowDialog() == DialogResult.OK)
-                        {
-                            currentAttendance.Coach_id = form.SelectedCoach;
-                            UpdateData.UpdateDataInBase(currentAttendance);
-
-                            var dataSource = dgv.DataSource;
-                            dgv.DataSource = null;
-                            dgv.DataSource = dataSource;
-                        }
-                    }
+                    // Возвращаем обработчик
+                    dgv.CellDoubleClick += dgv_CellDoubleClick;
                 }
-                dgv.CellDoubleClick += dgv_CellDoubleClick;
             }
+        }
+        private void dtpStart_ValueChanged(object sender, EventArgs e)
+        {
+
+        }
+        private void dtpEnd_ValueChanged(object sender, EventArgs e)
+        {
+
         }
     }
 }

@@ -59,7 +59,7 @@ namespace Club_Start.Forms
             // 
             // BtnChangeSport
             // 
-            BtnChangeSport.Location = new Point(151, 290);
+            BtnChangeSport.Location = new Point(145, 144);
             BtnChangeSport.Name = "BtnChangeSport";
             BtnChangeSport.Size = new Size(173, 58);
             BtnChangeSport.TabIndex = 2;
@@ -69,7 +69,7 @@ namespace Club_Start.Forms
             // 
             // BtnCancel
             // 
-            BtnCancel.Location = new Point(12, 290);
+            BtnCancel.Location = new Point(6, 144);
             BtnCancel.Name = "BtnCancel";
             BtnCancel.Size = new Size(118, 58);
             BtnCancel.TabIndex = 3;
@@ -98,7 +98,7 @@ namespace Club_Start.Forms
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(364, 360);
+            ClientSize = new Size(330, 226);
             Controls.Add(comboBox2);
             Controls.Add(label2);
             Controls.Add(BtnCancel);

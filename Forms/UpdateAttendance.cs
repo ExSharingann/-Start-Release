@@ -113,6 +113,7 @@ namespace Club_Start.Forms
         {
             DialogResult = DialogResult.Cancel;
             this.Close();
+            this.Dispose();
         }
     }
 }

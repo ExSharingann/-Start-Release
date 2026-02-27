@@ -190,6 +190,7 @@ namespace Club_Start
             dtpEnd.Name = "dtpEnd";
             dtpEnd.Size = new Size(165, 23);
             dtpEnd.TabIndex = 14;
+            dtpEnd.ValueChanged += dtpEnd_ValueChanged;
             // 
             // dtpStart
             // 
@@ -197,6 +198,7 @@ namespace Club_Start
             dtpStart.Name = "dtpStart";
             dtpStart.Size = new Size(165, 23);
             dtpStart.TabIndex = 13;
+            dtpStart.ValueChanged += dtpStart_ValueChanged;
             // 
             // button6
             // 
