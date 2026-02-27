@@ -20,7 +20,6 @@ namespace Club_Start
             dgv.KeyDown += dgv_KeyDown;
             dgv.CellFormatting += dgv_CellFormatting;
             dgv.CellValueChanged += dgv_CellValueChanged;
-            dgv.CellDoubleClick += dgv_CellDoubleClick;
             dtpStart.Value = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1); // Первое число текущего месяца
             dtpEnd.Value = DateTime.Now; // Текущая дата
         }
@@ -249,8 +248,8 @@ namespace Club_Start
             {
                 if (data is Attendances attendance)
                 {
-                    UpdateData.UpdateDataInBase(attendance);
-                    // Обновляем DataGridView
+                    UpdateData.UpdateDataInBase(attendance);          // Обновляем DataGridView
+
                     var currentDataSource = dgv.DataSource;
                     dgv.DataSource = null;
                     dgv.DataSource = currentDataSource;
@@ -270,46 +269,44 @@ namespace Club_Start
                 var currentAttendance = (Attendances)dataBoundItem;
                 string columnName = dgv.Columns[e.ColumnIndex].Name;
 
-                // Временно отключаем обработчик
-                dgv.CellDoubleClick -= dgv_CellDoubleClick;
 
                 try
                 {
                     if (columnName == "Sportsman_id")
                     {
-                        using (var form = new UpdateAttendance("sportsman"))
-                        {
-                            if (form.ShowDialog() == DialogResult.OK)
-                            {
-                                currentAttendance.Sportsman_id = form.SelectedSportsman; // Теперь получаем int
-                                UpdateData.UpdateDataInBase(currentAttendance);
+                        var row = dgv.Rows[e.RowIndex];
+                        var form = new UpdateAttendance("sportsman", currentAttendance.Sportsman_id);
 
-                                // Обновляем DataGridView
-                                dgv.DataSource = null;
-                                dgv.DataSource = ClubDatabase.GetAttendances();
-                            }
+                        if (form.ShowDialog() == DialogResult.OK)
+                        {
+                            currentAttendance.Sportsman_id = form.SelectedSportsman; 
+                            UpdateData.UpdateDataInBase(currentAttendance);
+
+                            // Обновляем DataGridView
+                            dgv.DataSource = null;
+                            dgv.DataSource = ClubDatabase.GetAttendances();
                         }
+
                     }
                     else if (columnName == "Coach_id")
                     {
-                        using (var form = new UpdateAttendance("coach"))
-                        {
-                            if (form.ShowDialog() == DialogResult.OK)
-                            {
-                                currentAttendance.Coach_id = form.SelectedCoach; // Теперь получаем int
-                                UpdateData.UpdateDataInBase(currentAttendance);
+                        var form = new UpdateAttendance("coach", currentAttendance.Coach_id);
 
-                                // Обновляем DataGridView
-                                dgv.DataSource = null;
-                                dgv.DataSource = ClubDatabase.GetAttendances();
-                            }
+                        if (form.ShowDialog() == DialogResult.OK)
+                        {
+                            currentAttendance.Coach_id = form.SelectedCoach; // Теперь получаем int
+                            UpdateData.UpdateDataInBase(currentAttendance);
+
+                            // Обновляем DataGridView
+                            dgv.DataSource = null;
+                            dgv.DataSource = ClubDatabase.GetAttendances();
                         }
+
                     }
                 }
-                finally
+                catch
                 {
-                    // Возвращаем обработчик
-                    dgv.CellDoubleClick += dgv_CellDoubleClick;
+
                 }
             }
         }

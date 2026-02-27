@@ -18,7 +18,7 @@ namespace Club_Start.Forms
         public Sportsmens SelectedSportsman { get; set; }
         public Coaches SelectedCoach { get; set; }
         public string EditType { get; set; }
-        public UpdateAttendance(string editType)
+        public UpdateAttendance(string editType, object value)
         {
             InitializeComponent();
             EditType = editType;
@@ -27,7 +27,7 @@ namespace Club_Start.Forms
             {
                 this.Text = "Выбор спортсмена";
                 label1.Text = "Выберите спортсмена:";
-                LoadSportsmen();
+                LoadSportsmen(value);
                 comboBox1.Visible = true;
                 comboBox2.Visible = false;
             }
@@ -35,16 +35,17 @@ namespace Club_Start.Forms
             {
                 this.Text = "Выбор тренера";
                 label1.Text = "Выберите тренера:";
-                LoadCoaches();
+                LoadCoaches(value);
                 comboBox1.Visible = false;
                 comboBox2.Visible = true;
             }
         }
 
 
-        private void LoadSportsmen()
+        private void LoadSportsmen(object value)
         {
             var sportsmen = new List<Sportsmens>();
+            var currentSportsman = value as Sportsmens;
 
             using var conn = new SQLiteConnection($"Data Source={ClubDatabase.ConnectionString}");
             conn.Open();
@@ -68,10 +69,13 @@ namespace Club_Start.Forms
 
             comboBox1.DataSource = sportsmen;
             comboBox1.DisplayMember = "FullName";
+            comboBox1.SelectedItem = sportsmen.FirstOrDefault(s => s.Id == currentSportsman.Id);
+
         }        
-        private void LoadCoaches()
+        private void LoadCoaches(object value)
         {
             var coaches = new List<Coaches>();
+            var currentCoach = value as Coaches;
 
             using var conn = new SQLiteConnection($"Data Source={ClubDatabase.ConnectionString}");
             conn.Open();
@@ -94,6 +98,7 @@ namespace Club_Start.Forms
 
             comboBox2.DataSource = coaches;
             comboBox2.DisplayMember = "FullName";
+            comboBox2.SelectedItem = coaches.FirstOrDefault(c => c.Id == currentCoach.Id);
         }
         private void BtnChangeSport_Click(object sender, EventArgs e)
         {
